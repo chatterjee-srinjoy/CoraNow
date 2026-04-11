@@ -10,22 +10,22 @@ import { logIntervention } from '../../services/fhir';
 import { startSpotifyPlayback } from '../../services/spotify';
 import dayjs from 'dayjs';
 
-const ACTIVITY_ICONS = {
-  walk: '🚶‍♀️',
-  run: '🏃‍♀️',
-  yoga: '🧘‍♀️',
-  breathwork: '🫁',
-  music: '🎵',
-  journal: '📓',
-  meditation: '🌿',
-  dance: '💃',
-  friend: '💬',
-  break: '☕',
+const ACTIVITY_LABELS = {
+  walk: 'Walk',
+  run: 'Run',
+  yoga: 'Yoga',
+  breathwork: 'Breathwork',
+  music: 'Music',
+  journal: 'Journal',
+  meditation: 'Meditation',
+  dance: 'Dance',
+  friend: 'Social',
+  break: 'Break',
 };
 
 export default function NudgeScreen({ navigation }) {
   const { user, activeNudge, setActiveNudge, latestReading, addReading } = useContext(UserContext);
-  const [phase, setPhase] = useState('preview'); // preview | active | complete
+  const [phase, setPhase] = useState('preview');
   const [elapsed, setElapsed] = useState(0);
   const [postReading, setPostReading] = useState(null);
   const timerRef = useRef(null);
@@ -49,7 +49,7 @@ export default function NudgeScreen({ navigation }) {
     );
   }
 
-  const icon = ACTIVITY_ICONS[nudge.type] ?? '✨';
+  const label = ACTIVITY_LABELS[nudge.type] ?? nudge.type;
   const durationMs = (nudge.duration_minutes ?? 15) * 60 * 1000;
   const progressPct = Math.min((elapsed / durationMs) * 100, 100);
 
@@ -57,12 +57,10 @@ export default function NudgeScreen({ navigation }) {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setPhase('active');
 
-    // Start Spotify if connected
     if (nudge.spotify_playlist_id && user?.spotifyConnected) {
       await startSpotifyPlayback(nudge.spotify_playlist_id).catch(() => {});
     }
 
-    // Start timer
     const startTime = Date.now();
     timerRef.current = setInterval(() => {
       const el = Date.now() - startTime;
@@ -86,9 +84,8 @@ export default function NudgeScreen({ navigation }) {
   }
 
   async function handlePostMeasure() {
-    // Simulate post-intervention reading (reduced by 8-18%)
     const pre = latestReading?.value ?? 18.2;
-    const reduction = 0.08 + Math.random() * 0.10; // 8-18% reduction
+    const reduction = 0.08 + Math.random() * 0.10;
     const post = +(pre * (1 - reduction)).toFixed(1);
     const delta = +((reduction * -100).toFixed(1));
 
@@ -105,7 +102,6 @@ export default function NudgeScreen({ navigation }) {
     await addReading(reading);
     setPostReading({ pre, post, delta });
 
-    // Store as FHIR Procedure
     await logIntervention({
       userId: user?.id ?? 'demo-patient-001',
       activity: nudge.type,
@@ -129,25 +125,24 @@ export default function NudgeScreen({ navigation }) {
       <Animated.View style={[{ flex: 1 }, { transform: [{ translateY }] }]}>
         <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
 
-          {/* Dismiss handle */}
           <View style={styles.handle} />
           <TouchableOpacity style={styles.closeBtn} onPress={() => navigation.goBack()}>
-            <Text style={styles.closeBtnText}>✕</Text>
+            <Text style={styles.closeBtnText}>{'\u2715'}</Text>
           </TouchableOpacity>
 
           {phase === 'preview' && (
-            <PreviewPhase nudge={nudge} icon={icon} onAccept={handleAccept} onSkip={handleSkip} />
+            <PreviewPhase nudge={nudge} label={label} onAccept={handleAccept} onSkip={handleSkip} />
           )}
           {phase === 'active' && (
             <ActivePhase
-              nudge={nudge} icon={icon}
+              nudge={nudge} label={label}
               elapsed={elapsed} progressPct={progressPct}
               onDone={handleInterventionComplete} onSkip={handleSkip}
             />
           )}
           {phase === 'complete' && !postReading && (
             <PostInterventionPhase
-              nudge={nudge} icon={icon}
+              nudge={nudge} label={label}
               onMeasure={handlePostMeasure} onSkip={() => { setActiveNudge(null); navigation.goBack(); }}
             />
           )}
@@ -164,29 +159,24 @@ export default function NudgeScreen({ navigation }) {
   );
 }
 
-function PreviewPhase({ nudge, icon, onAccept, onSkip }) {
+function PreviewPhase({ nudge, label, onAccept, onSkip }) {
   return (
     <View style={styles.phaseContainer}>
-      {/* Cortisol context */}
       <View style={styles.contextBadge}>
         <Text style={styles.contextBadgeText}>
           {nudge.headline ?? 'Cortisol elevated'}
         </Text>
       </View>
 
-      {/* Activity hero */}
       <View style={styles.activityHero}>
-        <Text style={styles.activityIcon}>{icon}</Text>
-        <Text style={styles.activityName}>{nudge.type}</Text>
+        <Text style={styles.activityName}>{label}</Text>
         <Text style={styles.activityDuration}>{nudge.duration_minutes} minutes</Text>
       </View>
 
-      {/* The nudge message */}
       <View style={styles.messageCard}>
         <Text style={styles.messageText}>{nudge.message}</Text>
       </View>
 
-      {/* Personalization rationale */}
       <View style={styles.rationaleCard}>
         <Text style={styles.rationaleTitle}>Why Cora chose this</Text>
         <Text style={styles.rationaleText}>{nudge.rationale}</Text>
@@ -194,35 +184,32 @@ function PreviewPhase({ nudge, icon, onAccept, onSkip }) {
           <View style={[styles.confidenceBar, { width: `${(nudge.confidence ?? 0.8) * 100}%` }]} />
           <Text style={styles.confidenceLabel}>
             {Math.round((nudge.confidence ?? 0.8) * 100)}% match confidence
-            · {nudge.similar_users_count ?? 8} similar users
+            -- {nudge.similar_users_count ?? 8} similar users
           </Text>
         </View>
       </View>
 
-      {/* Spotify badge */}
       {nudge.spotify_playlist_id && (
         <View style={styles.spotifyBadge}>
-          <Text style={styles.spotifyBadgeText}>🎵 Cora playlist ready on Spotify</Text>
+          <Text style={styles.spotifyBadgeText}>Cora playlist ready on Spotify</Text>
         </View>
       )}
 
-      {/* Calendar context */}
       {nudge.start_time && (
         <View style={styles.calendarBadge}>
           <Text style={styles.calendarBadgeText}>
-            📅 Free slot available at {nudge.start_time}
+            Free slot available at {nudge.start_time}
           </Text>
         </View>
       )}
 
-      {/* CTAs */}
       <TouchableOpacity style={styles.acceptBtn} onPress={onAccept} activeOpacity={0.85}>
         <LinearGradient
           colors={['#C4956A', '#8B6B4A']}
           style={styles.acceptBtnGradient}
           start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
         >
-          <Text style={styles.acceptBtnText}>Start {nudge.type}</Text>
+          <Text style={styles.acceptBtnText}>Start {label}</Text>
         </LinearGradient>
       </TouchableOpacity>
       <TouchableOpacity style={styles.skipBtn} onPress={onSkip}>
@@ -232,7 +219,7 @@ function PreviewPhase({ nudge, icon, onAccept, onSkip }) {
   );
 }
 
-function ActivePhase({ nudge, icon, elapsed, progressPct, onDone, onSkip }) {
+function ActivePhase({ nudge, label, elapsed, progressPct, onDone, onSkip }) {
   const remaining = Math.max(0, (nudge.duration_minutes * 60) - Math.floor(elapsed / 1000));
   const mins = Math.floor(remaining / 60);
   const secs = remaining % 60;
@@ -240,10 +227,8 @@ function ActivePhase({ nudge, icon, elapsed, progressPct, onDone, onSkip }) {
   return (
     <View style={styles.phaseContainer}>
       <Text style={styles.activeTitle}>In progress</Text>
-      <Text style={styles.activeIcon}>{icon}</Text>
-      <Text style={styles.activeActivity}>{nudge.type}</Text>
+      <Text style={styles.activeActivity}>{label}</Text>
 
-      {/* Progress ring (simplified as bar for RN) */}
       <View style={styles.timerDisplay}>
         <Text style={styles.timerValue}>{mins}:{secs.toString().padStart(2, '0')}</Text>
         <Text style={styles.timerLabel}>remaining</Text>
@@ -255,9 +240,9 @@ function ActivePhase({ nudge, icon, elapsed, progressPct, onDone, onSkip }) {
 
       <Text style={styles.activeEncouragement}>
         {progressPct < 30 ? "You're off to a great start." :
-         progressPct < 60 ? "Keep going — halfway there." :
+         progressPct < 60 ? "Keep going -- halfway there." :
          progressPct < 90 ? "Almost done. Your cortisol is dropping." :
-         "Nearly there!"}
+         "Nearly there."}
       </Text>
 
       <TouchableOpacity style={styles.doneEarlyBtn} onPress={onDone}>
@@ -270,13 +255,12 @@ function ActivePhase({ nudge, icon, elapsed, progressPct, onDone, onSkip }) {
   );
 }
 
-function PostInterventionPhase({ nudge, icon, onMeasure, onSkip }) {
+function PostInterventionPhase({ nudge, label, onMeasure, onSkip }) {
   return (
     <View style={styles.phaseContainer}>
-      <Text style={styles.activeTitle}>Great work! ✓</Text>
-      <Text style={styles.activeIcon}>{icon}</Text>
+      <Text style={styles.activeTitle}>Well done.</Text>
       <Text style={styles.activeActivity}>
-        {nudge.duration_minutes}-min {nudge.type} complete
+        {nudge.duration_minutes}-min {label} complete
       </Text>
       <View style={styles.messageCard}>
         <Text style={styles.messageText}>
@@ -303,6 +287,7 @@ function ResultPhase({ postReading, nudge, onDone }) {
   const { pre, post, delta } = postReading;
   const improved = delta < 0;
   const absDelta = Math.abs(delta);
+  const label = ACTIVITY_LABELS[nudge.type] ?? nudge.type;
 
   return (
     <View style={styles.phaseContainer}>
@@ -310,7 +295,6 @@ function ResultPhase({ postReading, nudge, onDone }) {
         {improved ? 'It worked.' : 'Results'}
       </Text>
 
-      {/* Before / After comparison */}
       <View style={styles.comparisonContainer}>
         <View style={styles.comparisonSide}>
           <Text style={styles.comparisonLabel}>BEFORE</Text>
@@ -341,10 +325,9 @@ function ResultPhase({ postReading, nudge, onDone }) {
         </View>
       </View>
 
-      {/* Activity attribution */}
       <View style={[styles.resultCard, { borderColor: improved ? '#1D9E75' : '#C4956A' }]}>
         <Text style={styles.resultLabel}>
-          {nudge.duration_minutes}-minute {nudge.type}
+          {nudge.duration_minutes}-minute {label}
         </Text>
         <Text style={[styles.resultDelta, { color: improved ? '#1D9E75' : '#E24B4A', fontSize: 48 }]}>
           {absDelta}%
@@ -362,7 +345,7 @@ function ResultPhase({ postReading, nudge, onDone }) {
       <View style={styles.messageCard}>
         <Text style={styles.rationaleTitle}>THE CLOSED LOOP</Text>
         <Text style={styles.rationaleText}>
-          Measured stress → intervened → proved it worked. Cortisol dropped {absDelta}% after {nudge.type}. This outcome trains Cora's AI — next time, recommendations will be even more precise for your body.
+          Measured stress, intervened, proved it worked. Cortisol dropped {absDelta}% after {label.toLowerCase()}. This outcome trains Cora's AI -- next time, recommendations will be even more precise for your body.
         </Text>
       </View>
 
@@ -397,7 +380,6 @@ const styles = StyleSheet.create({
   },
   contextBadgeText: { color: '#C4956A', fontSize: 13, fontWeight: '600' },
   activityHero: { alignItems: 'center', marginBottom: 24 },
-  activityIcon: { fontSize: 72, marginBottom: 8 },
   activityName: { fontSize: 28, fontWeight: '700', color: '#2C2C2A', textTransform: 'capitalize' },
   activityDuration: { fontSize: 14, color: '#888780', marginTop: 4 },
   messageCard: {
@@ -432,7 +414,6 @@ const styles = StyleSheet.create({
   skipBtn: { paddingVertical: 14, alignItems: 'center' },
   skipBtnText: { color: '#888780', fontSize: 15 },
   activeTitle: { fontSize: 14, color: '#888780', textAlign: 'center', marginBottom: 16 },
-  activeIcon: { fontSize: 80, textAlign: 'center', marginBottom: 12 },
   activeActivity: { fontSize: 24, fontWeight: '700', color: '#2C2C2A', textAlign: 'center', textTransform: 'capitalize' },
   timerDisplay: { alignItems: 'center', marginTop: 24, marginBottom: 16 },
   timerValue: { fontSize: 56, fontWeight: '200', color: '#2C2C2A', letterSpacing: -2 },

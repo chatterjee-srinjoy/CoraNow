@@ -6,16 +6,16 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 
 const ACTIVITIES = [
-  { id: 'walk', label: 'Walking outdoors', icon: '🚶‍♀️', desc: '15-30 min, shown to reduce cortisol 10-15%' },
-  { id: 'run', label: 'Running / jogging', icon: '🏃‍♀️', desc: 'Moderate intensity, 20-30 min' },
-  { id: 'yoga', label: 'Yoga / stretching', icon: '🧘‍♀️', desc: 'Gentle movement and breath' },
-  { id: 'breathwork', label: 'Guided breathwork', icon: '🫁', desc: '4-7-8 breathing, vagus nerve activation' },
-  { id: 'music', label: 'Listening to music', icon: '🎵', desc: 'Calming playlists, proven cortisol effect' },
-  { id: 'journal', label: 'Journaling', icon: '📓', desc: '5-10 min free writing' },
-  { id: 'meditation', label: 'Meditation', icon: '🌿', desc: 'Mindfulness or body scan' },
-  { id: 'dance', label: 'Dancing', icon: '💃', desc: 'Joyful movement' },
-  { id: 'friend', label: 'Call or text a friend', icon: '💬', desc: 'Social connection lowers cortisol' },
-  { id: 'break', label: 'Screen break + tea', icon: '☕', desc: 'Step away, rest your eyes' },
+  { id: 'walk', label: 'Walking outdoors', desc: '15-30 min, shown to reduce cortisol 10-15%' },
+  { id: 'run', label: 'Running / jogging', desc: 'Moderate intensity, 20-30 min' },
+  { id: 'yoga', label: 'Yoga / stretching', desc: 'Gentle movement and breath' },
+  { id: 'breathwork', label: 'Guided breathwork', desc: '4-7-8 breathing, vagus nerve activation' },
+  { id: 'music', label: 'Listening to music', desc: 'Calming playlists, proven cortisol effect' },
+  { id: 'journal', label: 'Journaling', desc: '5-10 min free writing' },
+  { id: 'meditation', label: 'Meditation', desc: 'Mindfulness or body scan' },
+  { id: 'dance', label: 'Dancing', desc: 'Joyful movement' },
+  { id: 'friend', label: 'Call or text a friend', desc: 'Social connection lowers cortisol' },
+  { id: 'break', label: 'Screen break + tea', desc: 'Step away, rest your eyes' },
 ];
 
 export default function Step2_ActivityPreferences({ navigation, route }) {
@@ -60,7 +60,6 @@ export default function Step2_ActivityPreferences({ navigation, route }) {
                 onPress={() => toggleActivity(activity.id)}
                 activeOpacity={0.75}
               >
-                <Text style={styles.activityCardIcon}>{activity.icon}</Text>
                 <Text style={[styles.activityCardLabel, isSelected && styles.activityCardLabelSelected]}>
                   {activity.label}
                 </Text>
@@ -118,7 +117,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.04, shadowRadius: 6, elevation: 2,
   },
   activityCardSelected: { borderColor: '#C4956A', backgroundColor: '#FFF5EB' },
-  activityCardIcon: { fontSize: 28, marginBottom: 6 },
   activityCardLabel: { fontSize: 15, fontWeight: '600', color: '#2C2C2A', marginBottom: 4 },
   activityCardLabelSelected: { color: '#8B6B4A' },
   activityCardDesc: { fontSize: 12, color: '#888780', lineHeight: 18 },

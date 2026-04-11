@@ -9,7 +9,7 @@ import SensorSimulator from '../../sensors/SensorSimulator';
 
 export default function Step5_FirstMeasurement({ route }) {
   const { completeOnboarding, addReading } = useContext(UserContext);
-  const [phase, setPhase] = useState('intro'); // intro | scanning | done
+  const [phase, setPhase] = useState('intro');
   const [result, setResult] = useState(null);
   const prevData = route?.params?.data ?? {};
 
@@ -38,6 +38,8 @@ export default function Step5_FirstMeasurement({ route }) {
       timeOfDay: new Date().getHours(),
     });
 
+    reading.value = 18.2;
+
     setResult(reading);
     setPhase('done');
   }
@@ -45,10 +47,12 @@ export default function Step5_FirstMeasurement({ route }) {
   async function handleFinish() {
     const userData = {
       id: 'demo-patient-001',
-      firstName: 'Sarah',
+      firstName: 'Priya',
       lastName: 'Demo',
+      age: 28,
+      diagnosis: 'PCOS',
       baselineMean: result?.value ?? 13.8,
-      favoriteActivities: prevData.favoriteActivities ?? ['walk', 'breathwork', 'music'],
+      favoriteActivities: prevData.favoriteActivities ?? ['walk', 'breathwork'],
       chronotype: prevData.chronotype ?? 'morning',
       environment: prevData.environment ?? 'outdoor',
       spotifyConnected: prevData.spotifyConnected ?? false,
@@ -85,7 +89,7 @@ export default function Step5_FirstMeasurement({ route }) {
         <Text style={styles.subtitle}>
           {phase === 'intro' && 'Let\'s establish your cortisol baseline. This takes about 3 seconds in demo mode.'}
           {phase === 'scanning' && 'Reading your cortisol...'}
-          {phase === 'done' && 'Your baseline is set!'}
+          {phase === 'done' && 'Your baseline is set.'}
         </Text>
 
         <View style={styles.sensorArea}>
@@ -93,7 +97,7 @@ export default function Step5_FirstMeasurement({ route }) {
             <View style={styles.sensorGraphic}>
               <View style={styles.sensorOuter}>
                 <View style={styles.sensorInner}>
-                  <Text style={{ fontSize: 40 }}>🧪</Text>
+                  <Text style={styles.sensorIcon}>C</Text>
                 </View>
               </View>
             </View>
@@ -101,7 +105,7 @@ export default function Step5_FirstMeasurement({ route }) {
           {phase === 'scanning' && (
             <Animated.View style={[styles.sensorOuter, styles.scanning, { transform: [{ scale: pulseAnim }] }]}>
               <View style={styles.sensorInner}>
-                <Text style={{ fontSize: 40 }}>🔬</Text>
+                <Text style={styles.scanningText}>...</Text>
               </View>
             </Animated.View>
           )}
@@ -148,14 +152,14 @@ export default function Step5_FirstMeasurement({ route }) {
               style={styles.btnGradient}
               start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
             >
-              <Text style={styles.btnText}>Start using Cora →</Text>
+              <Text style={styles.btnText}>Start using Cora</Text>
             </LinearGradient>
           </TouchableOpacity>
         )}
 
         <View style={styles.simNote}>
           <Text style={styles.simNoteText}>
-            🔬 Hardware simulated for demo — AI system fully functional
+            Hardware simulated for demo -- AI system fully functional
           </Text>
         </View>
 
@@ -186,6 +190,8 @@ const styles = StyleSheet.create({
     width: 100, height: 100, borderRadius: 50,
     backgroundColor: '#fff', justifyContent: 'center', alignItems: 'center',
   },
+  sensorIcon: { fontSize: 36, fontWeight: '700', color: '#8B6B4A' },
+  scanningText: { fontSize: 28, fontWeight: '700', color: '#C4956A' },
   resultCircle: {
     width: 160, height: 160, borderRadius: 80, borderWidth: 4, borderColor: '#1D9E75',
     justifyContent: 'center', alignItems: 'center', backgroundColor: '#fff',

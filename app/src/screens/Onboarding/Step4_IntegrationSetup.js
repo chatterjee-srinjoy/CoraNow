@@ -7,17 +7,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 
 const INTEGRATIONS = [
   {
-    id: 'calendar', label: 'Google Calendar', icon: '📅',
+    id: 'calendar', label: 'Google Calendar',
     desc: 'So Cora only nudges when you\'re actually free',
     color: '#4285F4',
   },
   {
-    id: 'spotify', label: 'Spotify', icon: '🎵',
+    id: 'spotify', label: 'Spotify',
     desc: 'Auto-play curated playlists during interventions',
     color: '#1DB954',
   },
   {
-    id: 'health', label: 'Apple Health', icon: '❤️',
+    id: 'health', label: 'Apple Health',
     desc: 'Steps, sleep, and HRV for smarter personalization',
     color: '#FF3B30',
   },
@@ -69,7 +69,6 @@ export default function Step4_IntegrationSetup({ navigation, route }) {
               onPress={() => toggleIntegration(item.id)}
               activeOpacity={0.75}
             >
-              <Text style={styles.integrationIcon}>{item.icon}</Text>
               <View style={{ flex: 1 }}>
                 <Text style={styles.integrationLabel}>{item.label}</Text>
                 <Text style={styles.integrationDesc}>{item.desc}</Text>
@@ -85,7 +84,7 @@ export default function Step4_IntegrationSetup({ navigation, route }) {
 
         <View style={styles.privacyNote}>
           <Text style={styles.privacyText}>
-            🔒 Cora only reads data — never writes. All health data is stored as FHIR R4 in your personal IRIS instance.
+            Cora only reads data -- never writes. All health data is stored as FHIR R4 in your personal IRIS instance.
           </Text>
         </View>
 
@@ -125,7 +124,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.04, shadowRadius: 6, elevation: 2,
   },
   integrationConnected: { borderColor: '#1D9E75', backgroundColor: '#F0FFF8' },
-  integrationIcon: { fontSize: 28 },
   integrationLabel: { fontSize: 15, fontWeight: '600', color: '#2C2C2A' },
   integrationDesc: { fontSize: 12, color: '#888780', marginTop: 3, lineHeight: 18 },
   connectBadge: {

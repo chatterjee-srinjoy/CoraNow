@@ -6,6 +6,7 @@ export const UserContext = createContext(null);
 export function UserProvider({ children }) {
   const [user, setUser] = useState(null);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
+  const [hasCompletedSurvey, setHasCompletedSurvey] = useState(false);
   const [readings, setReadings] = useState([]);
   const [latestReading, setLatestReading] = useState(null);
   const [activeNudge, setActiveNudge] = useState(null);
@@ -20,10 +21,16 @@ export function UserProvider({ children }) {
       const storedUser = await AsyncStorage.getItem('cora_user');
       const onboarded = await AsyncStorage.getItem('cora_onboarded');
       const storedReadings = await AsyncStorage.getItem('cora_readings');
+      const surveyPrefs = await AsyncStorage.getItem('coraUserPreferences');
 
       if (storedUser) setUser(JSON.parse(storedUser));
       if (onboarded === 'true') setHasCompletedOnboarding(true);
-      if (storedReadings) setReadings(JSON.parse(storedReadings));
+      if (storedReadings) {
+        const parsed = JSON.parse(storedReadings);
+        setReadings(parsed);
+        if (parsed.length > 0) setLatestReading(parsed[0]);
+      }
+      if (surveyPrefs) setHasCompletedSurvey(true);
     } catch (e) {
       console.error('Failed to load stored user:', e);
     } finally {
@@ -31,11 +38,20 @@ export function UserProvider({ children }) {
     }
   }
 
-  async function completeOnboarding(userData) {
+  function completeSurvey() {
+    setHasCompletedSurvey(true);
+  }
+
+  async function completeOnboarding(userData, preferences) {
     setUser(userData);
     setHasCompletedOnboarding(true);
     await AsyncStorage.setItem('cora_user', JSON.stringify(userData));
     await AsyncStorage.setItem('cora_onboarded', 'true');
+
+    if (preferences) {
+      await AsyncStorage.setItem('coraUserPreferences', JSON.stringify(preferences));
+      setHasCompletedSurvey(true);
+    }
 
     const storedReadings = await AsyncStorage.getItem('cora_readings');
     if (!storedReadings || JSON.parse(storedReadings).length < 3) {
@@ -67,7 +83,7 @@ export function UserProvider({ children }) {
       }
 
       if (Math.random() > 0.3) {
-        const activities = userData.favoriteActivities ?? ['walk', 'breathwork', 'music'];
+        const activities = userData.favoriteActivities ?? ['walk', 'breathwork'];
         const activity = activities[Math.floor(Math.random() * activities.length)];
         const pre = +(baseline * 1.2 + (Math.random() - 0.5) * 3).toFixed(1);
         const reduction = 0.08 + Math.random() * 0.10;
@@ -84,6 +100,14 @@ export function UserProvider({ children }) {
         });
       }
     }
+
+    // Add today's reading at 18.2 ng/mL for demo
+    seeded.push({
+      type: 'cortisol',
+      value: 18.2,
+      timestamp: new Date().toISOString(),
+      quality: 'GOOD',
+    });
 
     seeded.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
     setReadings(seeded);
@@ -102,6 +126,7 @@ export function UserProvider({ children }) {
     await AsyncStorage.clear();
     setUser(null);
     setHasCompletedOnboarding(false);
+    setHasCompletedSurvey(false);
     setReadings([]);
     setLatestReading(null);
     setActiveNudge(null);
@@ -111,12 +136,14 @@ export function UserProvider({ children }) {
     <UserContext.Provider value={{
       user,
       hasCompletedOnboarding,
+      hasCompletedSurvey,
       readings,
       latestReading,
       activeNudge,
       setActiveNudge,
       isLoading,
       completeOnboarding,
+      completeSurvey,
       addReading,
       resetForDemo,
     }}>

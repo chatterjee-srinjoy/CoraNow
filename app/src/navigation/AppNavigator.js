@@ -6,19 +6,20 @@ import { Svg, Path } from 'react-native-svg';
 
 import { UserContext } from '../context/UserContext';
 
-// Screens
 import WelcomeScreen from '../screens/Onboarding/WelcomeScreen';
 import Step1_ClinicalContext from '../screens/Onboarding/Step1_ClinicalContext';
 import Step2_ActivityPreferences from '../screens/Onboarding/Step2_ActivityPreferences';
 import Step3_SchedulePreferences from '../screens/Onboarding/Step3_SchedulePreferences';
 import Step4_IntegrationSetup from '../screens/Onboarding/Step4_IntegrationSetup';
 import Step5_FirstMeasurement from '../screens/Onboarding/Step5_FirstMeasurement';
+import PreferenceSurveyScreen from '../screens/Survey/PreferenceSurveyScreen';
 
 import DashboardScreen from '../screens/Dashboard/DashboardScreen';
 import MeasurementScreen from '../screens/Measurement/MeasurementScreen';
 import HistoryScreen from '../screens/History/HistoryScreen';
 import ReportScreen from '../screens/Report/ReportScreen';
 import NudgeScreen from '../screens/Nudge/NudgeScreen';
+import BreathingExerciseScreen from '../screens/Breathing/BreathingExerciseScreen';
 
 import { COLORS } from '../theme/theme';
 
@@ -68,13 +69,12 @@ function MainTabs() {
 }
 
 export default function AppNavigator() {
-  const { user, hasCompletedOnboarding } = useContext(UserContext);
+  const { hasCompletedOnboarding, hasCompletedSurvey } = useContext(UserContext);
 
   return (
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {!hasCompletedOnboarding ? (
-          // Onboarding flow
           <>
             <Stack.Screen name="Welcome" component={WelcomeScreen} />
             <Stack.Screen name="Step1" component={Step1_ClinicalContext} />
@@ -83,8 +83,9 @@ export default function AppNavigator() {
             <Stack.Screen name="Step4" component={Step4_IntegrationSetup} />
             <Stack.Screen name="Step5" component={Step5_FirstMeasurement} />
           </>
+        ) : !hasCompletedSurvey ? (
+          <Stack.Screen name="Survey" component={PreferenceSurveyScreen} />
         ) : (
-          // Main app
           <>
             <Stack.Screen name="MainTabs" component={MainTabs} />
             <Stack.Screen
@@ -95,6 +96,13 @@ export default function AppNavigator() {
                 animation: 'slide_from_bottom',
               }}
             />
+            <Stack.Screen
+              name="BreathingExercise"
+              component={BreathingExerciseScreen}
+              options={{
+                animation: 'fade',
+              }}
+            />
           </>
         )}
       </Stack.Navigator>
@@ -102,7 +110,6 @@ export default function AppNavigator() {
   );
 }
 
-// Tab bar icons (inline SVG so no icon library dependency needed for demo)
 const HomeIcon = ({ color }) => (
   <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
     <Path d="M3 9L12 2L21 9V20C21 20.5523 20.5523 21 20 21H15V15H9V21H4C3.44772 21 3 20.5523 3 20V9Z" stroke={color} strokeWidth={1.8} strokeLinejoin="round" />

@@ -6,10 +6,10 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 
 const DIAGNOSIS_OPTIONS = [
-  { id: 'pcos', label: 'PCOS / PCOD', icon: '🩺' },
-  { id: 'suspected', label: 'Suspected but undiagnosed', icon: '🔍' },
-  { id: 'other_hormonal', label: 'Other hormonal condition', icon: '⚕️' },
-  { id: 'stress', label: 'High stress / cortisol concerns', icon: '😰' },
+  { id: 'pcos', label: 'PCOS / PCOD' },
+  { id: 'suspected', label: 'Suspected but undiagnosed' },
+  { id: 'other_hormonal', label: 'Other hormonal condition' },
+  { id: 'stress', label: 'High stress / cortisol concerns' },
 ];
 
 const DURATION_OPTIONS = [
@@ -51,7 +51,6 @@ export default function Step1_ClinicalContext({ navigation }) {
             onPress={() => setDiagnosis(opt.id)}
             activeOpacity={0.75}
           >
-            <Text style={styles.optionIcon}>{opt.icon}</Text>
             <Text style={[styles.optionLabel, diagnosis === opt.id && styles.optionLabelSelected]}>
               {opt.label}
             </Text>
@@ -117,7 +116,6 @@ const styles = StyleSheet.create({
     borderWidth: 2, borderColor: '#E0DED6',
   },
   optionSelected: { borderColor: '#C4956A', backgroundColor: '#FFF5EB' },
-  optionIcon: { fontSize: 24 },
   optionLabel: { fontSize: 15, fontWeight: '500', color: '#2C2C2A' },
   optionLabelSelected: { color: '#8B6B4A' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

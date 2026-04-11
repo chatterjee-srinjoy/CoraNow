@@ -60,7 +60,7 @@ export default function HistoryScreen() {
       </View>
       {readings.length === 0 ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyIcon}>📊</Text>
+          <Text style={styles.emptyIcon}>--</Text>
           <Text style={styles.emptyText}>No readings yet</Text>
           <Text style={styles.emptySubtext}>Take your first measurement to start tracking</Text>
         </View>

@@ -57,7 +57,7 @@ export default function ReportScreen() {
 
         {/* Trend headline */}
         <View style={[styles.trendCard, { borderColor: trend.improving ? '#1D9E75' : '#C4956A' }]}>
-          <Text style={styles.trendIcon}>{trend.improving ? '📉' : '📊'}</Text>
+          <Text style={styles.trendIcon}>{trend.improving ? 'v' : '--'}</Text>
           <View style={styles.trendText}>
             <Text style={styles.trendTitle}>{trend.headline}</Text>
             <Text style={styles.trendDetail}>{trend.detail}</Text>

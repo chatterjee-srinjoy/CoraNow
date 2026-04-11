@@ -13,7 +13,6 @@ const { width: SCREEN_W } = Dimensions.get('window');
 const CHART_W = SCREEN_W - 80;
 const CHART_H = 140;
 
-// Optimal circadian cortisol curve for PCOS women (ng/mL by hour)
 const OPTIMAL_CURVE = {
   6: 8.0, 7: 14.0, 8: 16.5, 9: 15.0, 10: 13.2, 11: 11.5,
   12: 10.0, 13: 9.0, 14: 8.2, 15: 7.5, 16: 6.8, 17: 6.2,
@@ -44,20 +43,17 @@ export default function DashboardScreen({ navigation }) {
     <SafeAreaView style={styles.safe}>
       <StatusBar barStyle="dark-content" />
       <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* ── Header ── */}
         <View style={styles.header}>
           <View>
             <Text style={styles.greeting}>{greeting},</Text>
             <Text style={styles.name}>{user?.firstName ?? 'there'}</Text>
           </View>
           <View style={styles.streakPill}>
-            <Text style={styles.streakEmoji}>🔥</Text>
             <Text style={styles.streakCount}>{streak}</Text>
             <Text style={styles.streakLabel}>day streak</Text>
           </View>
         </View>
 
-        {/* ── Active Nudge Banner ── */}
         {activeNudge && (
           <TouchableOpacity
             style={styles.nudgeBanner}
@@ -70,23 +66,22 @@ export default function DashboardScreen({ navigation }) {
               start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             >
               <View style={styles.nudgeBannerIcon}>
-                <Text style={{ fontSize: 20 }}>✨</Text>
+                <Text style={styles.nudgeBannerIconText}>AI</Text>
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.nudgeBannerLabel}>AI PERSONALIZED NUDGE</Text>
                 <Text style={styles.nudgeBannerTitle}>
-                  {activeNudge.headline ?? `${activeNudge.type} · ${activeNudge.duration_minutes} min`}
+                  {activeNudge.headline ?? `${activeNudge.type} -- ${activeNudge.duration_minutes} min`}
                 </Text>
                 <Text style={styles.nudgeBannerSub}>
                   {activeNudge.message?.slice(0, 80) ?? 'Cora found something that might help right now'}...
                 </Text>
               </View>
-              <Text style={styles.nudgeBannerArrow}>›</Text>
+              <Text style={styles.nudgeBannerArrow}>{'\u203A'}</Text>
             </LinearGradient>
           </TouchableOpacity>
         )}
 
-        {/* ── Current Cortisol Card ── */}
         <View style={styles.card}>
           <Text style={styles.cardLabel}>CURRENT CORTISOL</Text>
           <View style={styles.cortisolRow}>
@@ -109,7 +104,7 @@ export default function DashboardScreen({ navigation }) {
           </View>
           {latestValue && (
             <Text style={styles.measuredAt}>
-              {dayjs(latestReading.timestamp).format('h:mm A')} · Baseline: {personalMean.toFixed(1)} ng/mL
+              {dayjs(latestReading.timestamp).format('h:mm A')} -- Baseline: {personalMean.toFixed(1)} ng/mL
             </Text>
           )}
           <TouchableOpacity
@@ -121,7 +116,6 @@ export default function DashboardScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        {/* ── Cortisol Diurnal Curve ── */}
         <View style={styles.card}>
           <Text style={styles.cardLabel}>CORTISOL DIURNAL CURVE</Text>
           <Text style={styles.cardSubtitle}>Your readings vs. optimal zone</Text>
@@ -142,11 +136,9 @@ export default function DashboardScreen({ navigation }) {
           </View>
         </View>
 
-        {/* ── AI Personalized Nudge Card (always visible) ── */}
         <View style={[styles.card, styles.aiCard]}>
           <View style={styles.aiCardHeader}>
             <Text style={styles.aiCardBadge}>AI-Powered</Text>
-            <Text style={{ fontSize: 16 }}>🧠</Text>
           </View>
           <Text style={styles.aiCardTitle}>Personalized Insight</Text>
           <Text style={styles.aiCardBody}>
@@ -159,7 +151,6 @@ export default function DashboardScreen({ navigation }) {
           </View>
         </View>
 
-        {/* ── Daily Timeline Flow ── */}
         <View style={styles.card}>
           <Text style={styles.cardLabel}>YOUR DAILY LOOP</Text>
           <Text style={styles.cardSubtitle}>Cora's closed-loop cortisol management</Text>
@@ -169,11 +160,10 @@ export default function DashboardScreen({ navigation }) {
           />
         </View>
 
-        {/* ── Quick Stats ── */}
         <View style={styles.statsRow}>
-          <StatPill value={`${todaysReadings.length}`} label="readings" icon="📊" />
-          <StatPill value={weekAvg} label="wk avg" icon="📈" />
-          <StatPill value={`${completedToday(readings)}`} label="habits" icon="✓" />
+          <StatPill value={`${todaysReadings.length}`} label="readings" />
+          <StatPill value={weekAvg} label="wk avg" />
+          <StatPill value={`${completedToday(readings)}`} label="habits" />
         </View>
 
         <View style={{ height: 40 }} />
@@ -181,8 +171,6 @@ export default function DashboardScreen({ navigation }) {
     </SafeAreaView>
   );
 }
-
-// ─── Diurnal Curve Chart ───────────────────────────────────────────────────
 
 function DiurnalCurveChart({ readings, allReadings, personalMean }) {
   const PAD = { top: 12, right: 10, bottom: 28, left: 32 };
@@ -196,14 +184,10 @@ function DiurnalCurveChart({ readings, allReadings, personalMean }) {
     return PAD.top + (1 - Math.min(v, maxVal) / maxVal) * (CHART_H - PAD.top - PAD.bottom);
   }
 
-  // Optimal zone (band between 80% and 120% of curve)
   const optimalHours = Object.keys(OPTIMAL_CURVE).map(Number).sort((a, b) => a - b);
   const scale = personalMean / 12.5;
-  const zoneLow = optimalHours.map(h => `${toX(h)},${toY(OPTIMAL_CURVE[h] * scale * 0.8)}`).join(' ');
-  const zoneHigh = optimalHours.map(h => `${toX(h)},${toY(OPTIMAL_CURVE[h] * scale * 1.2)}`).join(' ');
   const optimalLine = optimalHours.map(h => `${toX(h)},${toY(OPTIMAL_CURVE[h] * scale)}`).join(' ');
 
-  // Sort and plot actual readings
   const cortisolReadings = (readings.length >= 2 ? readings : allReadings.filter(r => r.type === 'cortisol'))
     .slice(0, 30)
     .sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
@@ -226,7 +210,6 @@ function DiurnalCurveChart({ readings, allReadings, personalMean }) {
           </SvgGrad>
         </Defs>
 
-        {/* Optimal zone fill */}
         {optimalHours.length > 1 && optimalHours.map((h, i) => {
           if (i === optimalHours.length - 1) return null;
           const nextH = optimalHours[i + 1];
@@ -240,28 +223,23 @@ function DiurnalCurveChart({ readings, allReadings, personalMean }) {
           );
         })}
 
-        {/* Baseline reference */}
         <Line x1={PAD.left} y1={toY(personalMean)} x2={CHART_W - PAD.right} y2={toY(personalMean)}
           stroke={COLORS.divider} strokeWidth={1} strokeDasharray="4,4" />
 
-        {/* Optimal curve line */}
         <Polyline points={optimalLine} fill="none" stroke={COLORS.dustyRose}
           strokeWidth={1.5} strokeDasharray="6,3" opacity={0.5} />
 
-        {/* Actual data line */}
         {actualPoints.length >= 2 && (
           <Polyline points={actualLine} fill="none" stroke={COLORS.plum}
             strokeWidth={2.5} strokeLinecap="round" strokeLinejoin="round" />
         )}
 
-        {/* Data points */}
         {actualPoints.map((p, i) => (
           <Circle key={i} cx={p.x} cy={p.y} r={4}
             fill={p.elevated ? COLORS.elevated : COLORS.success}
             stroke={COLORS.cardBg} strokeWidth={2} />
         ))}
 
-        {/* X-axis */}
         {xLabels.map(h => (
           <SvgText key={h} x={toX(h)} y={CHART_H + 6} fontSize={9}
             fill={COLORS.coolGray} textAnchor="middle" fontWeight="500">
@@ -269,7 +247,6 @@ function DiurnalCurveChart({ readings, allReadings, personalMean }) {
           </SvgText>
         ))}
 
-        {/* Y-axis */}
         {[5, 10, 15, 20].map(v => (
           <SvgText key={v} x={4} y={toY(v) + 3} fontSize={8}
             fill={COLORS.coolGray} textAnchor="start">
@@ -281,13 +258,10 @@ function DiurnalCurveChart({ readings, allReadings, personalMean }) {
   );
 }
 
-// ─── Daily Timeline ────────────────────────────────────────────────────────
-
 function DailyTimeline({ todaysReadings, todaysProcedures }) {
   const steps = [
     {
       key: 'measure',
-      icon: '🧪',
       title: 'Measure',
       sub: todaysReadings.length > 0
         ? `${todaysReadings.length} reading${todaysReadings.length > 1 ? 's' : ''} today`
@@ -296,7 +270,6 @@ function DailyTimeline({ todaysReadings, todaysProcedures }) {
     },
     {
       key: 'understand',
-      icon: '🧠',
       title: 'Understand',
       sub: todaysReadings.length > 0
         ? 'AI analyzed your pattern'
@@ -305,7 +278,6 @@ function DailyTimeline({ todaysReadings, todaysProcedures }) {
     },
     {
       key: 'act',
-      icon: '🌿',
       title: 'Act',
       sub: todaysProcedures.length > 0
         ? `${todaysProcedures.length} intervention${todaysProcedures.length > 1 ? 's' : ''} completed`
@@ -314,7 +286,6 @@ function DailyTimeline({ todaysReadings, todaysProcedures }) {
     },
     {
       key: 'repeat',
-      icon: '🔄',
       title: 'Repeat',
       sub: 'Re-measure to prove it worked',
       done: todaysReadings.length >= 2,
@@ -330,7 +301,7 @@ function DailyTimeline({ todaysReadings, todaysProcedures }) {
               styles.timelineNode,
               step.done && styles.timelineNodeDone,
             ]}>
-              <Text style={{ fontSize: 16 }}>{step.done ? '✓' : step.icon}</Text>
+              <Text style={styles.timelineNodeText}>{step.done ? '\u2713' : (i + 1)}</Text>
             </View>
             {i < steps.length - 1 && (
               <View style={[
@@ -351,19 +322,14 @@ function DailyTimeline({ todaysReadings, todaysProcedures }) {
   );
 }
 
-// ─── Stat Pill ─────────────────────────────────────────────────────────────
-
-function StatPill({ value, label, icon }) {
+function StatPill({ value, label }) {
   return (
     <View style={styles.statPill}>
-      <Text style={styles.statIcon}>{icon}</Text>
       <Text style={styles.statValue}>{value}</Text>
       <Text style={styles.statLabel}>{label}</Text>
     </View>
   );
 }
-
-// ─── Contextual AI Insight ─────────────────────────────────────────────────
 
 function ContextualInsight({ reading, mean, weekAvg }) {
   if (!reading || !mean) {
@@ -371,15 +337,13 @@ function ContextualInsight({ reading, mean, weekAvg }) {
   }
   const ratio = reading / mean;
   if (ratio > 1.3) {
-    return `Your cortisol is ${((ratio - 1) * 100).toFixed(0)}% above baseline. Among similar PCOS profiles, a 15-minute walk at this time of day reduced cortisol by 13% on average. Your weekly average is ${weekAvg} ng/mL.`;
+    return `Your cortisol is ${((ratio - 1) * 100).toFixed(0)}% above baseline. Among similar PCOS profiles, a 15-minute walk at this time of day reduced cortisol by 13.2% on average. Your weekly average is ${weekAvg} ng/mL.`;
   }
   if (ratio > 1.1) {
     return `Slightly elevated at ${reading.toFixed(1)} ng/mL. Breathwork or a short walk could bring this down. Your weekly trend (${weekAvg} ng/mL avg) shows your interventions are working.`;
   }
-  return `Looking good at ${reading.toFixed(1)} ng/mL — within your personal range. Your ${weekAvg} ng/mL weekly average shows consistent management. Keep building your streak.`;
+  return `Looking good at ${reading.toFixed(1)} ng/mL -- within your personal range. Your ${weekAvg} ng/mL weekly average shows consistent management. Keep building your streak.`;
 }
-
-// ─── Helpers ───────────────────────────────────────────────────────────────
 
 function calculateStreak(readings) {
   if (!readings.length) return 0;
@@ -410,13 +374,10 @@ function completedToday(readings) {
   ).length;
 }
 
-// ─── Styles ────────────────────────────────────────────────────────────────
-
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.background },
   scroll: { flex: 1, paddingHorizontal: SPACING.xl },
 
-  // Header
   header: {
     flexDirection: 'row', justifyContent: 'space-between',
     alignItems: 'center', paddingTop: SPACING.lg, paddingBottom: SPACING.md,
@@ -428,11 +389,9 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.lavenderMist, borderRadius: RADII.pill,
     paddingHorizontal: 14, paddingVertical: 8,
   },
-  streakEmoji: { fontSize: 14 },
   streakCount: { fontSize: 18, fontWeight: '700', color: COLORS.plum },
   streakLabel: { fontSize: 11, color: COLORS.plum, fontWeight: '500' },
 
-  // Nudge Banner
   nudgeBanner: { borderRadius: RADII.lg, overflow: 'hidden', marginBottom: SPACING.lg },
   nudgeBannerInner: {
     flexDirection: 'row', alignItems: 'center',
@@ -443,12 +402,12 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.6)',
     alignItems: 'center', justifyContent: 'center',
   },
+  nudgeBannerIconText: { fontSize: 13, fontWeight: '800', color: COLORS.plum },
   nudgeBannerLabel: { ...TYPOGRAPHY.label, color: COLORS.plum, fontSize: 9, marginBottom: 2 },
   nudgeBannerTitle: { ...TYPOGRAPHY.h3, color: COLORS.graphite, fontSize: 15 },
   nudgeBannerSub: { ...TYPOGRAPHY.bodySmall, color: COLORS.graphite, opacity: 0.7, marginTop: 2 },
   nudgeBannerArrow: { fontSize: 28, fontWeight: '300', color: COLORS.plum },
 
-  // Cards
   card: {
     ...CARD,
     marginBottom: SPACING.md,
@@ -456,7 +415,6 @@ const styles = StyleSheet.create({
   cardLabel: { ...TYPOGRAPHY.label },
   cardSubtitle: { ...TYPOGRAPHY.bodySmall, marginTop: 2, marginBottom: SPACING.sm },
 
-  // Current Cortisol
   cortisolRow: {
     flexDirection: 'row', alignItems: 'flex-end',
     justifyContent: 'space-between', marginTop: SPACING.md,
@@ -478,7 +436,6 @@ const styles = StyleSheet.create({
   },
   measureCtaText: { color: COLORS.textOnDark, fontSize: 15, fontWeight: '600' },
 
-  // Chart Legend
   legendRow: {
     flexDirection: 'row', gap: 20, marginTop: SPACING.md,
   },
@@ -486,7 +443,6 @@ const styles = StyleSheet.create({
   legendLine: { width: 16, height: 2.5, borderRadius: 1 },
   legendText: { ...TYPOGRAPHY.caption },
 
-  // AI Card
   aiCard: {
     backgroundColor: '#F0F4FF',
     borderColor: '#DDE6FF',
@@ -508,7 +464,6 @@ const styles = StyleSheet.create({
   aiCardFooter: { marginTop: SPACING.md, paddingTop: SPACING.md, borderTopWidth: 1, borderTopColor: '#DDE6FF' },
   aiCardSource: { ...TYPOGRAPHY.caption, color: COLORS.info },
 
-  // Timeline
   timeline: { marginTop: SPACING.md },
   timelineStep: { flexDirection: 'row', minHeight: 56 },
   timelineLeftCol: { width: 40, alignItems: 'center' },
@@ -520,6 +475,7 @@ const styles = StyleSheet.create({
   timelineNodeDone: {
     backgroundColor: COLORS.mint, borderColor: COLORS.mintDark,
   },
+  timelineNodeText: { fontSize: 13, fontWeight: '600', color: COLORS.plum },
   timelineConnector: {
     width: 2, flex: 1, backgroundColor: COLORS.cardBorder,
     marginVertical: 2,
@@ -530,7 +486,6 @@ const styles = StyleSheet.create({
   timelineTitleDone: { color: COLORS.success },
   timelineSub: { ...TYPOGRAPHY.bodySmall, marginTop: 2 },
 
-  // Stats Row
   statsRow: {
     flexDirection: 'row', gap: SPACING.sm, marginBottom: SPACING.md,
   },
@@ -540,7 +495,6 @@ const styles = StyleSheet.create({
     borderWidth: 1, borderColor: COLORS.cardBorder,
     paddingVertical: SPACING.md, ...SHADOWS.subtle,
   },
-  statIcon: { fontSize: 16, marginBottom: 4 },
   statValue: { fontSize: 20, fontWeight: '700', color: COLORS.plum },
   statLabel: { ...TYPOGRAPHY.caption, marginTop: 2 },
 });

@@ -6,15 +6,15 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 
 const CHRONOTYPES = [
-  { id: 'morning', label: 'Early bird', icon: '🌅', desc: 'Best energy before noon' },
-  { id: 'midday', label: 'Midday peak', icon: '☀️', desc: 'Hit your stride by 11 AM' },
-  { id: 'evening', label: 'Night owl', icon: '🌙', desc: 'Most productive later in the day' },
+  { id: 'morning', label: 'Early bird', desc: 'Best energy before noon' },
+  { id: 'midday', label: 'Midday peak', desc: 'Hit your stride by 11 AM' },
+  { id: 'evening', label: 'Night owl', desc: 'Most productive later in the day' },
 ];
 
 const ENVIRONMENTS = [
-  { id: 'outdoor', label: 'Outdoors', icon: '🌳' },
-  { id: 'indoor', label: 'Indoor / at home', icon: '🏠' },
-  { id: 'both', label: 'No preference', icon: '✨' },
+  { id: 'outdoor', label: 'Outdoors' },
+  { id: 'indoor', label: 'Indoor / at home' },
+  { id: 'both', label: 'No preference' },
 ];
 
 export default function Step3_SchedulePreferences({ navigation, route }) {
@@ -51,7 +51,6 @@ export default function Step3_SchedulePreferences({ navigation, route }) {
             onPress={() => setChronotype(opt.id)}
             activeOpacity={0.75}
           >
-            <Text style={styles.optionIcon}>{opt.icon}</Text>
             <View style={{ flex: 1 }}>
               <Text style={[styles.optionLabel, chronotype === opt.id && styles.optionLabelSelected]}>
                 {opt.label}
@@ -69,7 +68,6 @@ export default function Step3_SchedulePreferences({ navigation, route }) {
               style={[styles.envCard, environment === opt.id && styles.optionSelected]}
               onPress={() => setEnvironment(opt.id)}
             >
-              <Text style={styles.envIcon}>{opt.icon}</Text>
               <Text style={[styles.envLabel, environment === opt.id && styles.optionLabelSelected]}>
                 {opt.label}
               </Text>
@@ -117,7 +115,6 @@ const styles = StyleSheet.create({
     borderWidth: 2, borderColor: '#E0DED6',
   },
   optionSelected: { borderColor: '#C4956A', backgroundColor: '#FFF5EB' },
-  optionIcon: { fontSize: 28 },
   optionLabel: { fontSize: 15, fontWeight: '600', color: '#2C2C2A' },
   optionLabelSelected: { color: '#8B6B4A' },
   optionDesc: { fontSize: 12, color: '#888780', marginTop: 2 },
@@ -126,7 +123,6 @@ const styles = StyleSheet.create({
     flex: 1, alignItems: 'center', padding: 16, borderRadius: 14,
     backgroundColor: '#fff', borderWidth: 2, borderColor: '#E0DED6',
   },
-  envIcon: { fontSize: 28, marginBottom: 6 },
   envLabel: { fontSize: 13, fontWeight: '500', color: '#5F5E5A' },
   nextBtn: { borderRadius: 16, overflow: 'hidden', marginTop: 32 },
   nextBtnDisabled: {},
