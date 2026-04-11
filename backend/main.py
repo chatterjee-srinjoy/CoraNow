@@ -28,12 +28,13 @@ import asyncio
 
 # Load .env before anything else
 from dotenv import load_dotenv
-load_dotenv(Path(__file__).parent / '.env')
+load_dotenv(Path(__file__).resolve().parent.parent / '.env')
 
 # Add backend dir to path so sub-packages resolve
 sys.path.insert(0, str(Path(__file__).parent))
 
 from fastapi import FastAPI, HTTPException, BackgroundTasks
+from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -45,11 +46,13 @@ app = FastAPI(
     title='Cora API',
     description='Closed-loop cortisol management for women with PCOS/PCOD',
     version='1.0.0',
+    docs_url='/docs',
+    redoc_url='/redoc',
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=['*'],  # tighten in production
+    allow_origins=['*'],
     allow_credentials=True,
     allow_methods=['*'],
     allow_headers=['*'],
@@ -59,20 +62,24 @@ app.add_middleware(
 fhir_client: Optional[FHIRClient] = None
 rag_pipeline: Optional[CoraRAGPipeline] = None
 vector_search: Optional[IRISVectorSearch] = None
+_startup_time: Optional[datetime] = None
+_demo_patients_count: int = 0
+_demo_outcomes_count: int = 0
 
 
 @app.on_event('startup')
 async def startup():
-    global fhir_client, rag_pipeline, vector_search
+    global fhir_client, rag_pipeline, vector_search, _startup_time, _demo_patients_count, _demo_outcomes_count
+    _startup_time = datetime.now()
     fhir_client = FHIRClient()
     vector_search = IRISVectorSearch()
     rag_pipeline = CoraRAGPipeline()
 
-    # Seed in-memory vector store with synthetic patients on startup
-    # (Only runs when IRIS is not available — for hackathon demo)
     if not vector_search._use_iris:
         await _seed_memory_store()
 
+    _demo_patients_count = len(vector_search._memory_store) if not vector_search._use_iris else 20
+    _demo_outcomes_count = len(vector_search._outcome_store) if not vector_search._use_iris else 0
     print('[OK] Cora backend started.')
 
 
@@ -117,14 +124,221 @@ async def shutdown():
         rag_pipeline.close()
 
 
+# ─── LANDING PAGE ────────────────────────────────────────────────────────────
+
+@app.get('/', response_class=HTMLResponse)
+async def landing_page():
+    uptime = str(datetime.now() - _startup_time).split('.')[0] if _startup_time else '—'
+    iris_status = vector_search._use_iris if vector_search else False
+    openai_ok = bool(os.getenv('OPENAI_API_KEY'))
+    patients = _demo_patients_count
+    outcomes = _demo_outcomes_count
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cora API — Cortisol Management for PCOS</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{{margin:0;padding:0;box-sizing:border-box}}
+body{{font-family:'Inter',system-ui,sans-serif;background:#FAFAF8;color:#2C2C2A;min-height:100vh}}
+.hero{{background:linear-gradient(135deg,#2C2C2A 0%,#3d3529 40%,#5a4a35 100%);padding:60px 0 80px;position:relative;overflow:hidden}}
+.hero::before{{content:'';position:absolute;top:-120px;right:-80px;width:400px;height:400px;border-radius:50%;background:radial-gradient(circle,rgba(196,149,106,0.15) 0%,transparent 70%)}}
+.hero::after{{content:'';position:absolute;bottom:-60px;left:10%;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(139,107,74,0.1) 0%,transparent 70%)}}
+.container{{max-width:960px;margin:0 auto;padding:0 32px;position:relative;z-index:1}}
+.logo{{display:flex;align-items:center;gap:14px;margin-bottom:32px}}
+.logo-icon{{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#C4956A,#8B6B4A);display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 4px 20px rgba(196,149,106,0.3)}}
+.logo-text{{font-size:28px;font-weight:700;color:#fff;letter-spacing:-0.5px}}
+.logo-tag{{font-size:12px;font-weight:500;color:rgba(255,255,255,0.5);margin-left:8px;padding:3px 10px;border:1px solid rgba(255,255,255,0.15);border-radius:20px}}
+h1{{font-size:42px;font-weight:800;color:#fff;letter-spacing:-1px;line-height:1.15;margin-bottom:16px}}
+h1 span{{background:linear-gradient(90deg,#C4956A,#e0b88a);-webkit-background-clip:text;-webkit-text-fill-color:transparent}}
+.hero-sub{{font-size:17px;color:rgba(255,255,255,0.6);line-height:1.7;max-width:560px;font-weight:400}}
+.status-grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:-40px;margin-bottom:48px}}
+.status-card{{background:#fff;border-radius:16px;padding:22px 24px;box-shadow:0 2px 20px rgba(44,44,42,0.06);border:1px solid #E0DED6;transition:transform 0.2s,box-shadow 0.2s}}
+.status-card:hover{{transform:translateY(-2px);box-shadow:0 8px 30px rgba(44,44,42,0.1)}}
+.status-dot{{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:8px;animation:pulse 2s infinite}}
+.dot-green{{background:#1D9E75;box-shadow:0 0 8px rgba(29,158,117,0.4)}}
+.dot-amber{{background:#C4956A;box-shadow:0 0 8px rgba(196,149,106,0.4)}}
+.dot-red{{background:#E24B4A;box-shadow:0 0 8px rgba(226,75,74,0.4)}}
+@keyframes pulse{{0%,100%{{opacity:1}}50%{{opacity:0.6}}}}
+.status-label{{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#888780;margin-bottom:6px}}
+.status-value{{font-size:15px;font-weight:600;color:#2C2C2A}}
+h2{{font-size:22px;font-weight:700;color:#2C2C2A;letter-spacing:-0.3px;margin-bottom:20px}}
+.section{{margin-bottom:48px}}
+.endpoint-list{{display:flex;flex-direction:column;gap:10px}}
+.endpoint{{background:#fff;border-radius:14px;padding:18px 22px;display:flex;align-items:center;gap:16px;border:1px solid #E0DED6;transition:all 0.2s;cursor:pointer;text-decoration:none;color:inherit}}
+.endpoint:hover{{border-color:#C4956A;box-shadow:0 4px 16px rgba(196,149,106,0.1);transform:translateX(4px)}}
+.method{{font-size:11px;font-weight:700;letter-spacing:1px;padding:5px 12px;border-radius:8px;min-width:56px;text-align:center;flex-shrink:0}}
+.method-get{{background:#E1F5EE;color:#1D9E75}}
+.method-post{{background:#EEEDFE;color:#7F77DD}}
+.path{{font-size:14px;font-weight:600;color:#2C2C2A;font-family:'SF Mono',SFMono-Regular,Menlo,monospace}}
+.desc{{font-size:13px;color:#888780;margin-left:auto;text-align:right;flex-shrink:0}}
+.cta-row{{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}}
+.cta{{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;border-radius:12px;font-size:14px;font-weight:600;text-decoration:none;transition:all 0.2s}}
+.cta-primary{{background:linear-gradient(135deg,#C4956A,#8B6B4A);color:#fff;box-shadow:0 4px 16px rgba(196,149,106,0.3)}}
+.cta-primary:hover{{box-shadow:0 6px 24px rgba(196,149,106,0.4);transform:translateY(-1px)}}
+.cta-secondary{{background:#fff;color:#8B6B4A;border:1.5px solid #C4956A}}
+.cta-secondary:hover{{background:#FFF5EB}}
+.arch-card{{background:#fff;border-radius:16px;padding:28px;border:1px solid #E0DED6;box-shadow:0 2px 20px rgba(44,44,42,0.04)}}
+.arch-flow{{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;padding:20px 0}}
+.arch-step{{background:#F3F1EC;border-radius:12px;padding:12px 16px;font-size:13px;font-weight:600;color:#5F5E5A;text-align:center;min-width:120px}}
+.arch-step-active{{background:linear-gradient(135deg,#C4956A,#8B6B4A);color:#fff}}
+.arch-arrow{{color:#C4956A;font-size:18px;font-weight:300}}
+.tech-pills{{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}}
+.pill{{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;background:#F3F1EC;color:#5F5E5A;border:1px solid #E0DED6}}
+footer{{text-align:center;padding:40px;color:#888780;font-size:13px;border-top:1px solid #E0DED6}}
+footer a{{color:#8B6B4A;text-decoration:none;font-weight:500}}
+@media(max-width:640px){{h1{{font-size:28px}}.status-grid{{grid-template-columns:1fr}}.desc{{display:none}}.arch-flow{{flex-direction:column}}.arch-arrow{{transform:rotate(90deg)}}}}
+</style>
+</head>
+<body>
+<div class="hero">
+<div class="container">
+  <div class="logo">
+    <div class="logo-icon">&#x1F33F;</div>
+    <span class="logo-text">Cora</span>
+    <span class="logo-tag">API v1.0</span>
+  </div>
+  <h1>Closed-loop cortisol<br>management for <span>PCOS</span></h1>
+  <p class="hero-sub">AI-powered coaching platform that measures cortisol, finds what worked for similar women, and delivers personalized interventions — all backed by FHIR clinical data.</p>
+  <div class="cta-row" style="margin-top:28px">
+    <a href="/docs" class="cta cta-primary">Interactive API Docs &rarr;</a>
+    <a href="/api/health" class="cta cta-secondary">Health Check</a>
+    <a href="/redoc" class="cta cta-secondary">ReDoc</a>
+  </div>
+</div>
+</div>
+
+<div class="container">
+
+<div class="status-grid">
+  <div class="status-card">
+    <div class="status-label">API Status</div>
+    <div class="status-value"><span class="status-dot dot-green"></span>Running</div>
+  </div>
+  <div class="status-card">
+    <div class="status-label">IRIS FHIR</div>
+    <div class="status-value"><span class="status-dot {"dot-green" if iris_status else "dot-amber"}"></span>{"Connected" if iris_status else "Demo Mode (in-memory)"}</div>
+  </div>
+  <div class="status-card">
+    <div class="status-label">OpenAI</div>
+    <div class="status-value"><span class="status-dot {"dot-green" if openai_ok else "dot-red"}"></span>{"Connected" if openai_ok else "Key Missing"}</div>
+  </div>
+  <div class="status-card">
+    <div class="status-label">Vector Store</div>
+    <div class="status-value"><span class="status-dot dot-green"></span>{patients} patients &middot; {outcomes} outcomes</div>
+  </div>
+  <div class="status-card">
+    <div class="status-label">Uptime</div>
+    <div class="status-value">{uptime}</div>
+  </div>
+</div>
+
+<div class="section">
+  <h2>API Endpoints</h2>
+  <div class="endpoint-list">
+    <a href="/api/health" class="endpoint">
+      <span class="method method-get">GET</span>
+      <span class="path">/api/health</span>
+      <span class="desc">System health &amp; service status</span>
+    </a>
+    <a href="/docs#/default/onboarding_api_onboarding_post" class="endpoint">
+      <span class="method method-post">POST</span>
+      <span class="path">/api/onboarding</span>
+      <span class="desc">Create patient &amp; FHIR resources</span>
+    </a>
+    <a href="/docs#/default/post_reading_api_readings_post" class="endpoint">
+      <span class="method method-post">POST</span>
+      <span class="path">/api/readings</span>
+      <span class="desc">Submit cortisol measurement</span>
+    </a>
+    <a href="/api/readings/synthetic-pcos-001" class="endpoint">
+      <span class="method method-get">GET</span>
+      <span class="path">/api/readings/{{userId}}</span>
+      <span class="desc">Fetch reading history</span>
+    </a>
+    <a href="/docs#/default/get_nudge_api_nudge_post" class="endpoint">
+      <span class="method method-post">POST</span>
+      <span class="path">/api/nudge</span>
+      <span class="desc">AI-generated personalized intervention</span>
+    </a>
+    <a href="/docs#/default/log_intervention_api_interventions_post" class="endpoint">
+      <span class="method method-post">POST</span>
+      <span class="path">/api/interventions</span>
+      <span class="desc">Log completed intervention + outcome</span>
+    </a>
+    <a href="/api/report/synthetic-pcos-001" class="endpoint">
+      <span class="method method-get">GET</span>
+      <span class="path">/api/report/{{userId}}</span>
+      <span class="desc">Weekly cortisol analysis report</span>
+    </a>
+    <a href="/api/similar-users/synthetic-pcos-001" class="endpoint">
+      <span class="method method-get">GET</span>
+      <span class="path">/api/similar-users/{{userId}}</span>
+      <span class="desc">kNN similar patients (transparency)</span>
+    </a>
+    <a href="/api/demo/nudge" class="endpoint">
+      <span class="method method-get">GET</span>
+      <span class="path">/api/demo/nudge</span>
+      <span class="desc">One-click demo: full nudge pipeline</span>
+    </a>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Architecture</h2>
+  <div class="arch-card">
+    <div class="arch-flow">
+      <div class="arch-step">&#x1F9EA; Biosensor<br><small>Cortisol reading</small></div>
+      <span class="arch-arrow">&rarr;</span>
+      <div class="arch-step">&#x1F4CB; FHIR R4<br><small>IRIS for Health</small></div>
+      <span class="arch-arrow">&rarr;</span>
+      <div class="arch-step arch-step-active">&#x1F50D; Vector Search<br><small>kNN similarity</small></div>
+      <span class="arch-arrow">&rarr;</span>
+      <div class="arch-step arch-step-active">&#x1F9E0; RAG Pipeline<br><small>GPT-4o-mini</small></div>
+      <span class="arch-arrow">&rarr;</span>
+      <div class="arch-step">&#x1F4F1; Nudge Card<br><small>Personalized</small></div>
+    </div>
+    <div class="tech-pills">
+      <span class="pill">InterSystems IRIS</span>
+      <span class="pill">FHIR R4</span>
+      <span class="pill">VECTOR_DOT_PRODUCT</span>
+      <span class="pill">LangChain</span>
+      <span class="pill">GPT-4o-mini</span>
+      <span class="pill">FastAPI</span>
+      <span class="pill">React Native</span>
+      <span class="pill">Google Calendar</span>
+      <span class="pill">Spotify</span>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<footer>
+  <strong>Cora</strong> &mdash; Closed-loop cortisol management for women with PCOS/PCOD<br>
+  Built for <a href="#">InterSystems IRIS Hackathon 2026</a>
+</footer>
+</body>
+</html>"""
+
+
 # ─── HEALTH CHECK ────────────────────────────────────────────────────────────
 
 @app.get('/api/health')
 async def health():
+    openai_ok = bool(os.getenv('OPENAI_API_KEY'))
+    iris_ok = vector_search._use_iris if vector_search else False
     return {
         'status': 'ok',
         'service': 'cora-api',
-        'iris_connected': fhir_client is not None,
+        'mode': 'iris' if iris_ok else 'demo (in-memory)',
+        'iris_connected': iris_ok,
+        'openai_configured': openai_ok,
+        'vector_store_patients': len(vector_search._memory_store) if vector_search and not iris_ok else 'N/A (using IRIS)',
+        'vector_store_outcomes': len(vector_search._outcome_store) if vector_search and not iris_ok else 'N/A (using IRIS)',
+        'uptime': str(datetime.now() - _startup_time).split('.')[0] if _startup_time else None,
         'timestamp': datetime.now().isoformat(),
     }
 
@@ -427,6 +641,76 @@ async def get_similar_users(userId: str):
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# ─── DEMO ENDPOINT ───────────────────────────────────────────────────────────
+
+@app.get('/api/demo/nudge')
+async def demo_nudge():
+    """
+    One-click demo: simulates a full measurement → nudge pipeline.
+    Uses synthetic patient data so no IRIS or sensor needed.
+    Perfect for judges and live demos.
+    """
+    from data.generate_synthetic import generate_readings, generate_interventions, generate_synthetic_population
+
+    patients = generate_synthetic_population(5)
+    demo_patient = patients[0]
+
+    readings = generate_readings(demo_patient, days_back=3)
+    latest = readings[-1]
+
+    try:
+        user_context = {
+            'patient_id': demo_patient['id'],
+            'first_name': demo_patient['first_name'],
+            'personal_mean': demo_patient['baseline_mean'],
+            'cortisol_curve_7d': [r['value'] for r in readings[-14:]],
+            'preferences': demo_patient['preferences'],
+            'intervention_history': [
+                {'type': iv['activity'], 'outcome_delta_pct': iv['delta_pct'], 'timestamp': iv['start_time']}
+                for iv in generate_interventions(demo_patient, days_back=3)
+            ],
+        }
+
+        nudge = await rag_pipeline.generate_nudge(
+            user_context=user_context,
+            reading={'value': latest['value'], 'timestamp': latest['timestamp']},
+            calendar_free_slots=[
+                {'start': '10:00', 'end': '11:00', 'durationMinutes': 60, 'label': 'Free 10:00–11:00 AM'},
+                {'start': '15:00', 'end': '16:00', 'durationMinutes': 60, 'label': 'Free 3:00–4:00 PM'},
+            ],
+            weather={'condition': 'Partly cloudy', 'temp_f': 72},
+        )
+
+        return {
+            'demo': True,
+            'patient': {
+                'id': demo_patient['id'],
+                'phenotype': demo_patient['phenotype'],
+                'baseline_mean': demo_patient['baseline_mean'],
+            },
+            'reading': {
+                'value': latest['value'],
+                'timestamp': latest['timestamp'],
+                'deviation_pct': round((latest['value'] - demo_patient['baseline_mean']) / demo_patient['baseline_mean'] * 100, 1),
+            },
+            'nudge': nudge,
+            'pipeline': {
+                'vector_store_patients': len(vector_search._memory_store) if not vector_search._use_iris else 'N/A',
+                'similar_users_found': nudge.get('similar_users_count', 0),
+                'confidence': nudge.get('confidence', 0),
+            },
+        }
+    except Exception as e:
+        return {
+            'demo': True,
+            'patient': {'id': demo_patient['id'], 'phenotype': demo_patient['phenotype']},
+            'reading': {'value': latest['value'], 'timestamp': latest['timestamp']},
+            'nudge': _safe_fallback_nudge(),
+            'error': str(e),
+            'note': 'LLM call failed — showing template fallback nudge. Set OPENAI_API_KEY for full pipeline.',
+        }
 
 
 # ─── HELPERS ────────────────────────────────────────────────────────────────

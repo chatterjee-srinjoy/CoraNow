@@ -114,23 +114,23 @@ def build_context_vector(context: Dict[str, Any]) -> np.ndarray:
         vec[20] = 0.5  # unknown — neutral encoding
         vec[21] = 0.5
 
-    # [22:24] — Sleep quality
-    sleep_hours = context.get('sleep_hours', 7.0)
-    sleep_quality = context.get('sleep_quality', 0.6)
-    vec[22] = np.clip((sleep_hours - 7.0) / 2.0, -1, 1)  # z-score around 7h
+    # [22:24] — Sleep quality (use `or` to handle explicit None values)
+    sleep_hours = context.get('sleep_hours') or 7.0
+    sleep_quality = context.get('sleep_quality') or 0.6
+    vec[22] = np.clip((sleep_hours - 7.0) / 2.0, -1, 1)
     vec[23] = np.clip(sleep_quality, 0, 1)
 
     # [24:26] — Activity level
-    steps = context.get('steps_yesterday', POPULATION_STEPS_MEAN)
-    active_mins = context.get('active_minutes_yesterday', 30)
+    steps = context.get('steps_yesterday') or POPULATION_STEPS_MEAN
+    active_mins = context.get('active_minutes_yesterday') or 30
     vec[24] = np.clip((steps - POPULATION_STEPS_MEAN) / POPULATION_STEPS_SD, -2, 2) / 2
     vec[25] = np.clip(active_mins / 60.0, 0, 1)
 
     # [26:28] — HRV
-    hrv = context.get('hrv_morning', POPULATION_HRV_MEAN)
-    hrv_trend = context.get('hrv_7day_trend', 0.0)
+    hrv = context.get('hrv_morning') or POPULATION_HRV_MEAN
+    hrv_trend = context.get('hrv_7day_trend') or 0.0
     vec[26] = np.clip((hrv - POPULATION_HRV_MEAN) / POPULATION_HRV_SD, -2, 2) / 2
-    vec[27] = np.clip(hrv_trend / 5.0, -1, 1)  # normalize ms/day trend
+    vec[27] = np.clip(hrv_trend / 5.0, -1, 1)
 
     # [28:38] — Calendar density (10 hourly slots: 9AM-7PM)
     calendar_slots = context.get('calendar_slots', [False] * 10)
