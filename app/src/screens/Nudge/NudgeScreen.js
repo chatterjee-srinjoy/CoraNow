@@ -302,28 +302,67 @@ function PostInterventionPhase({ nudge, icon, onMeasure, onSkip }) {
 function ResultPhase({ postReading, nudge, onDone }) {
   const { pre, post, delta } = postReading;
   const improved = delta < 0;
+  const absDelta = Math.abs(delta);
 
   return (
     <View style={styles.phaseContainer}>
+      <Text style={styles.proofTitle}>
+        {improved ? 'It worked.' : 'Results'}
+      </Text>
+
+      {/* Before / After comparison */}
+      <View style={styles.comparisonContainer}>
+        <View style={styles.comparisonSide}>
+          <Text style={styles.comparisonLabel}>BEFORE</Text>
+          <View style={[styles.comparisonCircle, { borderColor: '#E24B4A' }]}>
+            <Text style={[styles.comparisonValue, { color: '#E24B4A' }]}>{pre.toFixed(1)}</Text>
+            <Text style={styles.comparisonUnit}>ng/mL</Text>
+          </View>
+          <Text style={styles.comparisonStatus}>Elevated</Text>
+        </View>
+
+        <View style={styles.comparisonArrow}>
+          <View style={styles.arrowLine} />
+          <View style={[styles.deltaBadgeBig, { backgroundColor: improved ? '#1D9E75' : '#E24B4A' }]}>
+            <Text style={styles.deltaBadgeText}>{delta}%</Text>
+          </View>
+          <View style={styles.arrowLine} />
+        </View>
+
+        <View style={styles.comparisonSide}>
+          <Text style={styles.comparisonLabel}>AFTER</Text>
+          <View style={[styles.comparisonCircle, { borderColor: improved ? '#1D9E75' : '#C4956A' }]}>
+            <Text style={[styles.comparisonValue, { color: improved ? '#1D9E75' : '#C4956A' }]}>{post.toFixed(1)}</Text>
+            <Text style={styles.comparisonUnit}>ng/mL</Text>
+          </View>
+          <Text style={[styles.comparisonStatus, { color: improved ? '#1D9E75' : '#C4956A' }]}>
+            {improved ? 'Reduced' : 'Stable'}
+          </Text>
+        </View>
+      </View>
+
+      {/* Activity attribution */}
       <View style={[styles.resultCard, { borderColor: improved ? '#1D9E75' : '#C4956A' }]}>
-        <Text style={styles.resultLabel}>Cortisol after {nudge.type}</Text>
-        <Text style={[styles.resultDelta, { color: improved ? '#1D9E75' : '#E24B4A' }]}>
-          {delta}%
+        <Text style={styles.resultLabel}>
+          {nudge.duration_minutes}-minute {nudge.type}
         </Text>
-        <Text style={styles.resultValues}>{pre.toFixed(1)} → {post.toFixed(1)} ng/mL</Text>
+        <Text style={[styles.resultDelta, { color: improved ? '#1D9E75' : '#E24B4A', fontSize: 48 }]}>
+          {absDelta}%
+        </Text>
+        <Text style={styles.resultValues}>cortisol reduction</Text>
         {improved && (
           <Text style={styles.resultMessage}>
-            {Math.abs(delta) > 12
-              ? "That's a significant drop. Your HPA axis responded well."
+            {absDelta > 12
+              ? "That's a significant drop. Your HPA axis responded well to this intervention."
               : "Good reduction. Consistency over weeks is what reshapes your baseline."}
           </Text>
         )}
       </View>
 
       <View style={styles.messageCard}>
-        <Text style={styles.rationaleTitle}>What just happened</Text>
+        <Text style={styles.rationaleTitle}>THE CLOSED LOOP</Text>
         <Text style={styles.rationaleText}>
-          The {nudge.type} activated your parasympathetic nervous system, suppressing HPA axis output. Cortisol dropped {Math.abs(delta)}%. Each time you complete this loop, Cora learns which interventions work best for your body at this time of day.
+          Measured stress → intervened → proved it worked. Cortisol dropped {absDelta}% after {nudge.type}. This outcome trains Cora's AI — next time, recommendations will be even more precise for your body.
         </Text>
       </View>
 
@@ -418,4 +457,29 @@ const styles = StyleSheet.create({
   resultDelta: { fontSize: 64, fontWeight: '800' },
   resultValues: { fontSize: 16, color: '#5F5E5A', marginTop: 4 },
   resultMessage: { fontSize: 14, color: '#5F5E5A', textAlign: 'center', marginTop: 12, lineHeight: 22 },
+  proofTitle: { fontSize: 32, fontWeight: '800', color: '#2C2C2A', textAlign: 'center', marginBottom: 24, letterSpacing: -0.5 },
+  comparisonContainer: {
+    flexDirection: 'row', alignItems: 'center',
+    justifyContent: 'center', marginBottom: 24, gap: 8,
+  },
+  comparisonSide: { alignItems: 'center', flex: 1 },
+  comparisonLabel: {
+    fontSize: 10, fontWeight: '700', letterSpacing: 2,
+    color: '#888780', textTransform: 'uppercase', marginBottom: 8,
+  },
+  comparisonCircle: {
+    width: 100, height: 100, borderRadius: 50, borderWidth: 3,
+    justifyContent: 'center', alignItems: 'center', backgroundColor: '#fff',
+    shadowColor: '#2C2C2A', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08, shadowRadius: 10, elevation: 3,
+  },
+  comparisonValue: { fontSize: 28, fontWeight: '800' },
+  comparisonUnit: { fontSize: 10, color: '#888780' },
+  comparisonStatus: { fontSize: 12, fontWeight: '600', color: '#E24B4A', marginTop: 6 },
+  comparisonArrow: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  arrowLine: { width: 2, height: 16, backgroundColor: '#E0DED6' },
+  deltaBadgeBig: {
+    paddingHorizontal: 14, paddingVertical: 8, borderRadius: 14, marginVertical: 4,
+  },
+  deltaBadgeText: { color: '#fff', fontSize: 16, fontWeight: '800' },
 });

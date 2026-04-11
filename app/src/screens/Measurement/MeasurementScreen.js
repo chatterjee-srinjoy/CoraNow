@@ -4,7 +4,22 @@ import {
   Animated, SafeAreaView, Alert
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
+import { Platform } from 'react-native';
+
+const Haptics = {
+  async impactAsync() {
+    if (Platform.OS !== 'web') {
+      const mod = await import('expo-haptics');
+      return mod.impactAsync(mod.ImpactFeedbackStyle.Light);
+    }
+  },
+  async notificationAsync() {
+    if (Platform.OS !== 'web') {
+      const mod = await import('expo-haptics');
+      return mod.notificationAsync(mod.NotificationFeedbackType.Success);
+    }
+  },
+};
 import { UserContext } from '../../context/UserContext';
 import SensorSimulator from '../../sensors/SensorSimulator';
 import { postReading, getNudge } from '../../services/fhir';
@@ -31,7 +46,7 @@ export default function MeasurementScreen({ navigation }) {
 
   async function handleMeasure() {
     setState(STATE.CHECKING);
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    await Haptics.impactAsync();
 
     // Step 1: Run impedance baseline check (simulated)
     await new Promise(r => setTimeout(r, 800));
@@ -58,7 +73,7 @@ export default function MeasurementScreen({ navigation }) {
     });
 
     stopPulse();
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    await Haptics.notificationAsync();
 
     // Step 4: Store as FHIR Observation
     const stored = await postReading({
@@ -79,17 +94,20 @@ export default function MeasurementScreen({ navigation }) {
     setResult(reading);
     setState(STATE.COMPLETE);
 
-    // Step 5: Fetch AI nudge if cortisol is elevated
     const personalMean = user?.baselineMean ?? 12.5;
     if (reading.value > personalMean * 1.1) {
       try {
         const nudge = await getNudge({
           userId: user?.id ?? 'demo-patient-001',
           reading: { value: reading.value, timestamp: reading.timestamp },
-          calendarFreeSlots: user?.nextFreeSlots ?? ['10:00-11:00', '14:30-15:30'],
+          calendarFreeSlots: [
+            { start: '10:00', end: '11:00', durationMinutes: 60, label: 'Free 10:00-11:00 AM' },
+            { start: '15:00', end: '16:00', durationMinutes: 60, label: 'Free 3:00-4:00 PM' },
+          ],
           currentWeather: { condition: 'sunny', temp_f: 68 },
         });
         setActiveNudge(nudge);
+        setTimeout(() => navigation.navigate('Nudge'), 2000);
       } catch (e) {
         console.warn('Nudge fetch failed:', e);
       }

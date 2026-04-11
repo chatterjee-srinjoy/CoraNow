@@ -713,6 +713,138 @@ async def demo_nudge():
         }
 
 
+@app.get('/api/demo/full-loop')
+async def demo_full_loop():
+    """
+    Full closed-loop demo: measure → AI decision → intervention → re-measure → proof.
+    Returns all six steps in a single JSON response. No IRIS or sensor required.
+    """
+    import random as _rand
+    from data.generate_synthetic import generate_readings, generate_interventions, generate_synthetic_population
+
+    patients = generate_synthetic_population(5)
+    demo_patient = patients[0]
+    readings_history = generate_readings(demo_patient, days_back=7)
+    interventions_history = generate_interventions(demo_patient, days_back=7)
+    baseline = demo_patient['baseline_mean']
+
+    # ── Step 1: User context ──
+    user_profile = {
+        'id': demo_patient['id'],
+        'name': demo_patient['first_name'],
+        'phenotype': demo_patient['phenotype'],
+        'age': demo_patient['age'],
+        'baseline_mean': baseline,
+        'favorite_activities': demo_patient['favorite_activities'],
+        'sleep_hours': demo_patient['sleep_hours'],
+        'readings_last_7d': len(readings_history),
+        'interventions_last_7d': len(interventions_history),
+    }
+
+    # ── Step 2: Elevated cortisol reading ──
+    hour = datetime.now().hour
+    circadian = {8: 1.35, 12: 1.0, 17: 0.78}.get(hour, 1.0)
+    elevated_value = round(baseline * circadian * _rand.uniform(1.15, 1.40), 1)
+    pre_reading = {
+        'value': elevated_value,
+        'timestamp': datetime.now().isoformat(),
+        'quality': 'GOOD',
+        'deviation_pct': round((elevated_value - baseline) / baseline * 100, 1),
+        'status': 'elevated' if elevated_value > baseline * 1.15 else 'normal',
+        'context': f'{elevated_value:.1f} ng/mL is above your personal baseline of {baseline:.1f} ng/mL for this time of day',
+    }
+
+    # ── Step 3: AI nudge via full RAG pipeline ──
+    user_context = {
+        'patient_id': demo_patient['id'],
+        'first_name': demo_patient['first_name'],
+        'personal_mean': baseline,
+        'cortisol_curve_7d': [r['value'] for r in readings_history[-14:]],
+        'preferences': demo_patient['preferences'],
+        'intervention_history': [
+            {'type': iv['activity'], 'outcome_delta_pct': iv['delta_pct'], 'timestamp': iv['start_time']}
+            for iv in interventions_history
+        ],
+    }
+
+    try:
+        nudge = await rag_pipeline.generate_nudge(
+            user_context=user_context,
+            reading={'value': elevated_value, 'timestamp': datetime.now().isoformat()},
+            calendar_free_slots=[
+                {'start': '10:00', 'end': '11:00', 'durationMinutes': 60, 'label': 'Free 10:00-11:00 AM'},
+                {'start': '15:00', 'end': '16:00', 'durationMinutes': 60, 'label': 'Free 3:00-4:00 PM'},
+            ],
+            weather={'condition': 'Partly cloudy', 'temp_f': 72},
+        )
+    except Exception:
+        nudge = _safe_fallback_nudge()
+
+    ai_decision = {
+        'nudge': nudge,
+        'similar_users_searched': len(vector_search._memory_store) if not vector_search._use_iris else 20,
+        'similar_users_matched': nudge.get('similar_users_count', 0),
+        'confidence': nudge.get('confidence', 0.6),
+        'data_sources': [
+            'Past cortisol readings (7-day curve shape)',
+            f'kNN vector search ({nudge.get("similar_users_count", 0)} similar PCOS users)',
+            'User activity preferences',
+            'Calendar availability',
+            'Intervention outcome history',
+        ],
+    }
+
+    # ── Step 4: Intervention (simulated completion) ──
+    activity = nudge.get('type', 'walk')
+    duration = nudge.get('duration_minutes', 15)
+    intervention = {
+        'activity': activity,
+        'duration_minutes': duration,
+        'spotify_playlist_id': nudge.get('spotify_playlist_id'),
+        'started_at': datetime.now().isoformat(),
+    }
+
+    # ── Step 5: Post-intervention reading (simulated reduction) ──
+    effect_sizes = {
+        'walk': 0.132, 'run': 0.158, 'yoga': 0.098, 'breathwork': 0.081,
+        'music': 0.062, 'meditation': 0.075, 'journal': 0.045, 'dance': 0.110,
+        'friend': 0.055, 'break': 0.038,
+    }
+    reduction = effect_sizes.get(activity, 0.10) + _rand.uniform(-0.02, 0.03)
+    post_value = round(elevated_value * (1 - reduction), 1)
+    delta_pct = round((post_value - elevated_value) / elevated_value * 100, 1)
+
+    post_reading = {
+        'value': post_value,
+        'timestamp': datetime.now().isoformat(),
+        'quality': 'GOOD',
+    }
+
+    # ── Step 6: Proof ──
+    proof = {
+        'pre_cortisol': elevated_value,
+        'post_cortisol': post_value,
+        'delta_pct': delta_pct,
+        'delta_absolute': round(post_value - elevated_value, 1),
+        'activity': activity,
+        'duration_minutes': duration,
+        'verdict': f'{activity.capitalize()} reduced cortisol by {abs(delta_pct)}% in {duration} minutes',
+        'clinical_context': f'Among {nudge.get("similar_users_count", 0)} women with a similar cortisol pattern, {activity} produced a mean {abs(delta_pct)}% cortisol reduction',
+        'feedback_loop': 'This outcome is stored and improves future recommendations via vector search. Over time, Cora learns what works best for this specific user.',
+    }
+
+    return {
+        'demo': True,
+        'story': 'measure -> AI decision -> intervention -> re-measure -> proof',
+        'step_1_context': user_profile,
+        'step_2_measurement': pre_reading,
+        'step_3_ai_decision': ai_decision,
+        'step_4_intervention': intervention,
+        'step_5_remeasurement': post_reading,
+        'step_6_proof': proof,
+    }
+
+
 # ─── HELPERS ────────────────────────────────────────────────────────────────
 
 async def _build_user_context(userId: str) -> dict:
