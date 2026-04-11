@@ -80,38 +80,34 @@ export default function TodaysCurveChart({ readings, personalMean }) {
           </SvgText>
         ))}
 
-        {/* Mean reference line */}
         <Line
           x1={PADDING.left} y1={toY(personalMean)}
           x2={W - PADDING.right} y2={toY(personalMean)}
-          stroke="#E0DED6" strokeWidth={1} strokeDasharray="4,4"
+          stroke="#EDEDF2" strokeWidth={1} strokeDasharray="4,4"
         />
 
-        {/* Expected circadian curve (dashed) */}
         {expectedPoints && (
           <Polyline
             points={expectedPoints}
             fill="none"
-            stroke="#C4956A"
+            stroke="#D8A7B1"
             strokeWidth={1.5}
             strokeDasharray="6,3"
-            opacity={0.4}
+            opacity={0.5}
           />
         )}
 
-        {/* Actual readings line */}
         {sortedReadings.length >= 2 && (
           <Polyline
             points={actualPoints}
             fill="none"
-            stroke="#8B6B4A"
+            stroke="#6B4F6D"
             strokeWidth={2}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         )}
 
-        {/* Actual reading dots */}
         {sortedReadings.map((r, i) => {
           const hour = dayjs(r.timestamp).hour() + dayjs(r.timestamp).minute() / 60;
           const isElevated = r.value > personalMean * 1.15;
@@ -121,7 +117,7 @@ export default function TodaysCurveChart({ readings, personalMean }) {
               cx={toX(hour)}
               cy={toY(r.value)}
               r={4}
-              fill={isElevated ? '#E24B4A' : '#1D9E75'}
+              fill={isElevated ? '#D8636F' : '#5CB89A'}
               stroke="#fff"
               strokeWidth={1.5}
             />
@@ -132,11 +128,11 @@ export default function TodaysCurveChart({ readings, personalMean }) {
       {/* Legend */}
       <View style={styles.legend}>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDash, { backgroundColor: '#C4956A', opacity: 0.5 }]} />
+          <View style={[styles.legendDash, { backgroundColor: '#D8A7B1', opacity: 0.5 }]} />
           <Text style={styles.legendText}>Expected range</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: '#8B6B4A' }]} />
+          <View style={[styles.legendDot, { backgroundColor: '#6B4F6D' }]} />
           <Text style={styles.legendText}>Your readings</Text>
         </View>
       </View>
@@ -149,5 +145,5 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDash: { width: 16, height: 2 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
-  legendText: { fontSize: 11, color: '#888780' },
+  legendText: { fontSize: 11, color: '#A8A8B3' },
 });

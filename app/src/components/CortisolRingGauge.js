@@ -39,30 +39,26 @@ export default function CortisolRingGauge({ value, mean, max = 30 }) {
     outputRange: [CIRCUMFERENCE, 0],
   });
 
-  // Color based on deviation from mean
-  let arcColor = '#1D9E75'; // green = in range
+  let arcColor = '#5CB89A';
   if (value && mean) {
     const ratio = value / mean;
-    if (ratio > 1.3) arcColor = '#E24B4A';       // red = very elevated
-    else if (ratio > 1.1) arcColor = '#C4956A';   // amber = slightly elevated
+    if (ratio > 1.3) arcColor = '#D8636F';
+    else if (ratio > 1.1) arcColor = '#E8A87C';
   }
 
-  // Mean marker position on the arc
-  const meanAngle = meanPct * 360 - 90; // degrees, -90 so 0% = top
+  const meanAngle = meanPct * 360 - 90;
   const meanX = CENTER + RADIUS * Math.cos((meanAngle * Math.PI) / 180);
   const meanY = CENTER + RADIUS * Math.sin((meanAngle * Math.PI) / 180);
 
   return (
     <View style={{ alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`}>
-        {/* Background track */}
         <Circle
           cx={CENTER} cy={CENTER} r={RADIUS}
-          stroke="#F3F1EC" strokeWidth={STROKE_WIDTH}
+          stroke="#E9E4F0" strokeWidth={STROKE_WIDTH}
           fill="none"
           strokeLinecap="round"
         />
-        {/* Animated fill arc */}
         <AnimatedCircle
           cx={CENTER} cy={CENTER} r={RADIUS}
           stroke={arcColor}
@@ -73,11 +69,10 @@ export default function CortisolRingGauge({ value, mean, max = 30 }) {
           strokeDashoffset={strokeDashoffset}
           transform={`rotate(-90, ${CENTER}, ${CENTER})`}
         />
-        {/* Mean marker — small dot on track */}
         {mean && (
           <Circle
             cx={meanX} cy={meanY} r={5}
-            fill="#8B6B4A"
+            fill="#6B4F6D"
           />
         )}
       </Svg>

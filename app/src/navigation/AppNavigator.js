@@ -20,20 +20,7 @@ import HistoryScreen from '../screens/History/HistoryScreen';
 import ReportScreen from '../screens/Report/ReportScreen';
 import NudgeScreen from '../screens/Nudge/NudgeScreen';
 
-// Colors
-export const COLORS = {
-  sand: '#FAFAF8',
-  warmBrown: '#8B6B4A',
-  terracotta: '#C4956A',
-  deepBrown: '#2C2C2A',
-  softGrey: '#E0DED6',
-  cream: '#F3F1EC',
-  green: '#1D9E75',
-  lightGreen: '#E1F5EE',
-  red: '#E24B4A',
-  purple: '#7F77DD',
-  lightPurple: '#EEEDFE',
-};
+import { COLORS } from '../theme/theme';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -43,16 +30,16 @@ function MainTabs() {
     <Tab.Navigator
       screenOptions={{
         tabBarStyle: {
-          backgroundColor: '#FAFAF8',
-          borderTopColor: '#E0DED6',
+          backgroundColor: COLORS.background,
+          borderTopColor: COLORS.cardBorder,
           borderTopWidth: 1,
           paddingBottom: 8,
           paddingTop: 8,
           height: 70,
         },
-        tabBarActiveTintColor: '#8B6B4A',
-        tabBarInactiveTintColor: '#888780',
-        tabBarLabelStyle: { fontSize: 11, fontFamily: 'System', fontWeight: '500' },
+        tabBarActiveTintColor: COLORS.plum,
+        tabBarInactiveTintColor: COLORS.coolGray,
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '500' },
         headerShown: false,
       }}
     >
